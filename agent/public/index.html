@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Image agent</title>
+  <style>
+    :root { --bg:#fafaf8; --fg:#1d2b24; --muted:#6b7a72; --line:#e3e6e1; --accent:#1a8340; --warn:#b26a00; --bad:#b3261e; }
+    * { box-sizing: border-box; }
+    body { margin:0; font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif; color:var(--fg); background:var(--bg); }
+    main { max-width: 1100px; margin: 0 auto; padding: 24px 16px 64px; }
+    h1 { font-size: 20px; margin: 0 0 4px; }
+    .sub { color: var(--muted); margin: 0 0 16px; }
+    .banner { padding: 8px 12px; border-radius: 8px; background:#fff4e0; color:var(--warn); margin-bottom: 12px; display:none; }
+    .banner.show { display:block; }
+    .steps { display:flex; flex-wrap:wrap; gap:12px; align-items:center; padding:14px; background:#fff; border:1px solid var(--line); border-radius:10px; }
+    button { font:inherit; padding:7px 14px; border-radius:8px; border:1px solid var(--line); background:#fff; cursor:pointer; color:var(--fg); }
+    button.primary { background:var(--accent); border-color:var(--accent); color:#fff; }
+    button:disabled { opacity:.5; cursor:default; }
+    select { font:inherit; padding:6px; border:1px solid var(--line); border-radius:8px; background:#fff; color:var(--fg); }
+    input[type=number] { width:64px; font:inherit; padding:6px; border:1px solid var(--line); border-radius:8px; }
+    .step { display:flex; align-items:center; gap:8px; }
+    .num { color:var(--muted); font-weight:600; }
+    .sep { width:1px; align-self:stretch; background:var(--line); }
+    #summary { margin:14px 0 8px; color:var(--muted); }
+    #log { white-space:pre-wrap; font:12px/1.5 ui-monospace,Menlo,monospace; background:#101914; color:#cfe8d8; padding:10px 12px; border-radius:8px; max-height:160px; overflow:auto; display:none; }
+    #log.show { display:block; }
+    #log .err { color:#ff9c94; }
+    .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(190px,1fr)); gap:14px; margin-top:16px; }
+    .card { background:#fff; border:1px solid var(--line); border-radius:10px; overflow:hidden; display:flex; flex-direction:column; }
+    .card.approved { border-color:var(--accent); box-shadow:0 0 0 1px var(--accent); }
+    .thumb { aspect-ratio:3/4; background:#eef1ed; display:flex; align-items:center; justify-content:center; color:var(--muted); font-size:13px; }
+    .thumb img { width:100%; height:100%; object-fit:cover; display:block; }
+    .meta { padding:8px 10px 4px; }
+    .label { font-weight:600; }
+    .small { color:var(--muted); font-size:12px; }
+    .actions { display:flex; gap:6px; padding:6px 10px 10px; margin-top:auto; }
+    .actions button { flex:1; padding:5px 6px; font-size:13px; }
+    .empty { padding:32px; text-align:center; color:var(--muted); border:1px dashed var(--line); border-radius:10px; margin-top:16px; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>Image agent</h1>
+  <p class="sub">Group the starter-catalogue products into types, generate one clean image per type, approve, build the files.</p>
+  <div id="banner" class="banner"></div>
+
+  <div class="steps">
+    <div class="step"><span class="num">1</span>
+      <select id="mode">
+        <option value="type">Generic, per type</option>
+        <option value="product">Branded, per product (AI-marked)</option>
+      </select>
+      <button id="group">Group products</button>
+    </div>
+    <div class="sep"></div>
+    <div class="step"><span class="num">2</span>
+      <button id="generate" class="primary">Generate images</button>
+      <label class="small">this run: <input id="limit" type="number" min="1" value="3"></label>
+    </div>
+    <div class="sep"></div>
+    <div class="step"><span class="num">3</span><button id="approveAll">Approve all generated</button></div>
+    <div class="sep"></div>
+    <div class="step"><span class="num">4</span><button id="build">Build files</button></div>
+  </div>
+
+  <div id="summary"></div>
+  <pre id="log"></pre>
+  <div id="grid" class="grid"></div>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+let busy = false;
+
+async function api(path, body) {
+  const res = await fetch(path, { method: body === undefined ? "GET" : "POST", headers: { "Content-Type": "application/json" }, body: body === undefined ? undefined : JSON.stringify(body) });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || res.statusText);
+  return data;
+}
+
+function setBusy(value) {
+  busy = value;
+  document.querySelectorAll("button").forEach((b) => (b.disabled = value || b.hasAttribute("data-locked")));
+}
+
+function renderLog(job) {
+  const el = $("log");
+  if (!job.log.length) return;
+  el.classList.add("show");
+  el.innerHTML = job.log.map((l) => `<div class="${l.includes("ERROR") || l.includes("failed") ? "err" : ""}">${l.replace(/</g, "&lt;")}</div>`).join("");
+  el.scrollTop = el.scrollHeight;
+}
+
+async function poll() {
+  setBusy(true);
+  for (;;) {
+    const job = await api("/api/job");
+    renderLog(job);
+    if (!job.running) break;
+    await new Promise((r) => setTimeout(r, 1000));
+  }
+  setBusy(false);
+  await load();
+}
+
+async function start(path, body) {
+  try {
+    await api(path, body ?? {});
+    await poll();
+  } catch (err) {
+    alert(err.message);
+  }
+}
+
+function card(t) {
+  const el = document.createElement("div");
+  el.className = "card" + (t.approved ? " approved" : "");
+  const img = t.image ? `<img src="/types/${t.id}.jpg?v=${t.image}" alt="${t.label}" loading="lazy">` : "no image yet";
+  el.innerHTML = `
+    <div class="thumb">${img}</div>
+    <div class="meta">
+      <div class="label"></div>
+      <div class="small"></div>
+    </div>
+    <div class="actions">
+      <button data-a="approve" ${t.image ? "" : "disabled data-locked"}>${t.approved ? "Approved ✓" : "Approve"}</button>
+      <button data-a="regen">${t.image ? "Redo" : "Generate"}</button>
+    </div>`;
+  el.querySelector(".label").textContent = t.label;
+  const small = el.querySelector(".small");
+  small.textContent = `${t.category} · ${t.products} product${t.products === 1 ? "" : "s"}`;
+  small.title = t.files.join(", ");
+  el.querySelector('[data-a="approve"]').onclick = async () => { await api(`/api/approve/${t.id}`, { approved: !t.approved }); load(); };
+  el.querySelector('[data-a="regen"]').onclick = () => start(`/api/regenerate/${t.id}`);
+  return el;
+}
+
+async function load() {
+  const { config, types } = await api("/api/state");
+  const banner = $("banner");
+  const notes = [];
+  if (config.dryRun) notes.push("DRY RUN: no OpenAI calls, grouping is per category and images are placeholders.");
+  else if (!config.hasKey) notes.push("OPENAI_API_KEY is missing. Add it to agent/.env and restart the server.");
+  else notes.push(`Image model ${config.imageModel} (${config.imageQuality}); each image is billed. Cap per run: ${config.maxImages}.`);
+  banner.textContent = notes.join(" ");
+  banner.classList.add("show");
+
+  const withImage = types.filter((t) => t.image).length;
+  const approved = types.filter((t) => t.approved).length;
+  const products = types.reduce((n, t) => n + t.products, 0);
+  $("summary").textContent = types.length ? `${types.length} types for ${products} products · ${withImage} images · ${approved} approved` : "";
+  const grid = $("grid");
+  grid.replaceChildren(...types.map(card));
+  if (!types.length) grid.innerHTML = '<div class="empty" style="grid-column:1/-1">No types yet. Press "Group products" first.</div>';
+  setBusy(busy);
+}
+
+$("group").onclick = () => { if (!$("summary").textContent || confirm("Re-grouping replaces output/types.json and clears all approvals. Continue?")) start("/api/group", { mode: $("mode").value }); };
+$("generate").onclick = () => start("/api/generate", { limit: Number($("limit").value) || 3 });
+$("approveAll").onclick = async () => { await api("/api/approve-all", {}); load(); };
+$("build").onclick = () => start("/api/build");
+
+load().then(async () => { const job = await api("/api/job"); renderLog(job); if (job.running) poll(); });
+</script>
+</body>
+</html>
