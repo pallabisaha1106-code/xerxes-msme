@@ -14,7 +14,7 @@ export function SiteFooter({ listBusinessLabel }: { listBusinessLabel: string })
         <Link to="/wholesalers">Explore Wholesaler</Link>
         <Link to="/pricing">Pricing</Link>
         <Link to="/partners/apply">Become a local partner</Link>
-        <a href="#list-business">{listBusinessLabel}</a>
+        <Link to="/list-your-business">{listBusinessLabel}</Link>
         <span>© {new Date().getFullYear()} Neighbourly</span>
       </div>
     </footer>

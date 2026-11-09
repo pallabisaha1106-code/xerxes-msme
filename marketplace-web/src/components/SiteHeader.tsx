@@ -52,9 +52,9 @@ export function SiteHeader({ cart }: { cart?: ReactNode }) {
           <Link className={isPricing ? "active" : ""} aria-current={isPricing ? "page" : undefined} to="/pricing" onClick={closeMenu}>
             Pricing
           </Link>
-          <a href="#list-business" onClick={closeMenu}>
+          <Link to="/list-your-business" onClick={closeMenu}>
             For business owners <span aria-hidden="true">↗</span>
-          </a>
+          </Link>
         </nav>
         <button type="button" className="header-location" onClick={reopenCityPicker}>
           ⌖ &nbsp;{cityLabel}
