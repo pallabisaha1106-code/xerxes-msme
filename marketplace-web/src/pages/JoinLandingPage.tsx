@@ -26,11 +26,7 @@ export function JoinLandingPage() {
         <div className="join-landing-links">
           <Link className="join-landing-card" to="/list-your-business/apply">
             <h2>Register Your Retail Business</h2>
-            <p>New here? Submit your business details and documents to get a registration code.</p>
-          </Link>
-          <Link className="join-landing-card" to="/list-your-business/catalogue">
-            <h2>Grocery shop owner? Build your product catalogue</h2>
-            <p>Already have a registration code? Pick your plan and set up your catalogue.</p>
+            <p>New here? Submit your business details and documents. Once approved, you can log in and set up your shop.</p>
           </Link>
           <a className="join-landing-card" href={DASHBOARD_LOGIN_URL}>
             <h2>Already listed? Manage your shop</h2>

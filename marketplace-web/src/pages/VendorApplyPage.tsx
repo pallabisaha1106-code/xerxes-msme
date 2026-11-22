@@ -86,9 +86,7 @@ export function VendorApplyPage() {
   const [kycDocumentsRequired, setKycDocumentsRequired] = useState(true);
   const [stage, setStage] = useState<Stage>("idle");
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [registrationCode, setRegistrationCode] = useState("");
   const [partner, setPartner] = useState<PartnerContact | null>(null);
-  const [copied, setCopied] = useState(false);
   const [confirmed, setConfirmed] = useState(false);
 
   useEffect(() => {
@@ -190,7 +188,6 @@ export function VendorApplyPage() {
         gstCertificate,
         ownerIdDocument,
       );
-      setRegistrationCode(response.registrationCode);
       setPartner(response.partner ?? null);
       setStage("success");
     } catch (err) {
@@ -198,16 +195,6 @@ export function VendorApplyPage() {
       const message = extractErrorMessage(err);
       setErrorMessage(message);
       toast.show({ severity: "error", summary: "Could not submit your application", detail: message });
-    }
-  }
-
-  async function copyCode() {
-    try {
-      await navigator.clipboard.writeText(registrationCode);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    } catch {
-      // Clipboard API unavailable in this browser - the code is already shown on screen to copy manually.
     }
   }
 
@@ -220,21 +207,14 @@ export function VendorApplyPage() {
           <section className="join-result">
             <h1>Application submitted!</h1>
             <p>
-              Save this registration code - you&rsquo;ll need it to build your product catalogue and to check on
-              your application later.
-            </p>
-            <p className="registration-code">{registrationCode}</p>
-            <button type="button" className="primary-button" onClick={copyCode}>
-              {copied ? "Copied!" : "Copy code"}
-            </button>
-            <p>
               Our team will review your documents next. Once approved, you can log in at the Xerxes MSME dashboard (
               <code>{DASHBOARD_LOGIN_URL}</code>) with the email and password you just set.
             </p>
+            <p>
+              Then open Marketplace &rarr; My Listing to add your WhatsApp number and submit your shop for review, and
+              add your products under Products.
+            </p>
             <PartnerContactCard partner={partner} />
-            <Link className="primary-button" to={`/list-your-business/catalogue/${registrationCode}`}>
-              Build My Catalogue Now
-            </Link>
             <Link to="/shops">Back to Explore Shops</Link>
           </section>
         </main>
@@ -267,7 +247,7 @@ export function VendorApplyPage() {
               <b>2</b> Select documents
             </span>
             <span>
-              <b>3</b> Get your registration code
+              <b>3</b> We review, then you log in
             </span>
           </div>
         </section>
