@@ -60,6 +60,17 @@ class AdminMarketplaceListingServiceTest {
         listing.setTenantId(tenantId);
         listing.setStatus(MarketplaceListingStatus.PENDING);
         listing.setOrderMode(MarketplaceOrderMode.WHATSAPP);
+        // Complete enough to be listed: category, area, shop photo and WhatsApp number.
+        listing.setCategoryId(UUID.randomUUID());
+        listing.setArea("Nigdi");
+        listing.setShopPhotoFileName("shop.jpg");
+        listing.setEnquiryWhatsapp("919876543210");
+        return listing;
+    }
+
+    private MarketplaceListing draftListing() {
+        MarketplaceListing listing = pendingListing();
+        listing.setStatus(MarketplaceListingStatus.DRAFT);
         return listing;
     }
 
@@ -137,11 +148,65 @@ class AdminMarketplaceListingServiceTest {
     }
 
     @Test
-    void approve_notPending_throwsBusinessRuleViolation() {
+    void approve_alreadyLive_throwsBusinessRuleViolation() {
         MarketplaceListing listing = liveListing();
         when(listingRepository.findByTenantId(tenantId)).thenReturn(Optional.of(listing));
 
         assertThrows(BusinessRuleViolationException.class, () -> adminMarketplaceListingService.approve(tenantId));
+    }
+
+    @Test
+    void approve_aDraftTheOwnerNeverSubmitted_goesLive() {
+        MarketplaceListing listing = draftListing();
+        when(listingRepository.findByTenantId(tenantId)).thenReturn(Optional.of(listing));
+
+        AdminMarketplaceListingResponse response = adminMarketplaceListingService.approve(tenantId);
+
+        assertThat(response.status()).isEqualTo(MarketplaceListingStatus.LIVE);
+        assertThat(listing.getReviewedAt()).isNotNull();
+    }
+
+    @Test
+    void approve_whileTheAccountIsNotActivated_isRefusedAndNothingChanges() {
+        Tenant inactive = new Tenant();
+        inactive.setId(tenantId);
+        inactive.setBusinessName("Veera Collections");
+        inactive.setActive(false);
+        when(tenantRepository.findById(tenantId)).thenReturn(Optional.of(inactive));
+        MarketplaceListing listing = draftListing();
+        when(listingRepository.findByTenantId(tenantId)).thenReturn(Optional.of(listing));
+
+        BusinessRuleViolationException error =
+                assertThrows(BusinessRuleViolationException.class, () -> adminMarketplaceListingService.approve(tenantId));
+
+        assertThat(error.getMessage()).contains("Activate this shop's account");
+        assertThat(listing.getStatus()).isEqualTo(MarketplaceListingStatus.DRAFT);
+    }
+
+    @Test
+    void approve_aListingMissingItsPhoto_isRefusedAndNamesWhatIsMissing() {
+        MarketplaceListing listing = draftListing();
+        listing.setShopPhotoFileName(null);
+        when(listingRepository.findByTenantId(tenantId)).thenReturn(Optional.of(listing));
+
+        BusinessRuleViolationException error =
+                assertThrows(BusinessRuleViolationException.class, () -> adminMarketplaceListingService.approve(tenantId));
+
+        assertThat(error.getMessage()).contains("shop photo");
+        assertThat(listing.getStatus()).isEqualTo(MarketplaceListingStatus.DRAFT);
+    }
+
+    @Test
+    void list_reportsWhetherEachShopsAccountIsActive() {
+        Tenant inactive = new Tenant();
+        inactive.setId(tenantId);
+        inactive.setBusinessName("Veera Collections");
+        inactive.setActive(false);
+        when(tenantRepository.findById(tenantId)).thenReturn(Optional.of(inactive));
+        when(partnerScope.ownedTenantIds()).thenReturn(Optional.empty());
+        when(listingRepository.findAllByOrderByCreatedAtDesc()).thenReturn(List.of(draftListing()));
+
+        assertThat(adminMarketplaceListingService.list(null).get(0).accountActive()).isFalse();
     }
 
     @Test

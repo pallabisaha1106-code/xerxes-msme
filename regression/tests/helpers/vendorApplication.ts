@@ -19,15 +19,30 @@ export interface VendorApplicationInput {
   city?: string;
   /** Text of the service-area option to pick under that city - defaults to "Kothrud" (seeded, pincode 411038). */
   area?: string;
+  /** The shop's WhatsApp number (the form's required phone field) - defaults to a valid Indian mobile. */
+  phone?: string;
 }
 
 /**
  * Drives marketplace-web's Step 1 apply form (VendorApplyPage) to completion
- * and returns the registration code shown on the confirmation screen. Shared
- * by every spec that needs a fresh pending application to work with, rather
- * than each one re-typing the same form fill.
+ * and returns the registration code. The page no longer shows the code, so it
+ * is read from the API response instead. Shared by every spec that needs a
+ * fresh pending application to work with, rather than each one re-typing the
+ * same form fill.
  */
 export async function applyForVendorAccount(page: Page, input: VendorApplicationInput): Promise<string> {
+  await fillApplicationForm(page, input);
+  const submitted = page.waitForResponse(
+    (response) => response.url().includes("/api/public/vendor-applications") && response.request().method() === "POST",
+  );
+  await page.getByRole("button", { name: "Submit Application" }).click();
+  const { registrationCode } = await (await submitted).json();
+  await page.getByRole("heading", { name: "Application submitted!" }).waitFor();
+  return registrationCode;
+}
+
+/** Everything up to, but not including, pressing "Submit Application" - for specs that check what happens on submit. */
+export async function fillApplicationForm(page: Page, input: VendorApplicationInput): Promise<void> {
   await page.goto("/list-your-business/apply");
 
   await page.getByLabel("Business name").fill(input.businessName);
@@ -57,6 +72,7 @@ export async function applyForVendorAccount(page: Page, input: VendorApplication
   await page.getByLabel("Landmark").fill("Near the bus stand");
 
   await page.getByLabel("Your name").fill(input.ownerName);
+  await page.getByLabel("WhatsApp number").fill(input.phone ?? "98765 43210");
   await page.getByLabel("Email").fill(input.email);
   await page.getByLabel("Password (min. 8 characters)").fill(input.password);
 
@@ -75,8 +91,4 @@ export async function applyForVendorAccount(page: Page, input: VendorApplication
   }
 
   await page.getByLabel("I confirm these details are accurate").click();
-  await page.getByRole("button", { name: "Submit Application" }).click();
-  await page.getByRole("heading", { name: "Application submitted!" }).waitFor();
-
-  return (await page.locator(".registration-code").innerText()).trim();
 }

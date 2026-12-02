@@ -25,4 +25,6 @@ public record AdminMarketplaceListingResponse(
         MarketplaceListingStatus status,
         String rejectionReason,
         OffsetDateTime submittedAt,
-        OffsetDateTime reviewedAt) {}
+        OffsetDateTime reviewedAt,
+        /** Whether the shop's login is active - a listing can only be listed once it is (see AdminMarketplaceListingService.approve). */
+        boolean accountActive) {}

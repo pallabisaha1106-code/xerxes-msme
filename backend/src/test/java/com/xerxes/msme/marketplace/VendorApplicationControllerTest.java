@@ -50,6 +50,7 @@ class VendorApplicationControllerTest {
                 "stateCode", "27",
                 "cityId", UUID.randomUUID().toString(),
                 "areaId", UUID.randomUUID().toString(),
+                "phone", "9999999999",
                 "ownerName", "Veera",
                 "email", "veera@example.com",
                 "password", "SecurePass123"));
@@ -80,6 +81,7 @@ class VendorApplicationControllerTest {
                 "stateCode", "27",
                 "cityId", UUID.randomUUID().toString(),
                 "areaId", UUID.randomUUID().toString(),
+                "phone", "9999999999",
                 "ownerName", "Veera",
                 "email", "veera@test",
                 "password", "SecurePass123"));
@@ -173,6 +175,7 @@ class VendorApplicationControllerTest {
                 "stateCode", "27",
                 "cityId", UUID.randomUUID().toString(),
                 "areaId", UUID.randomUUID().toString(),
+                "phone", "9999999999",
                 "ownerName", "Veera",
                 "email", "veera@example.com",
                 "password", "SecurePass123"));

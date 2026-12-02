@@ -7,6 +7,7 @@ import com.xerxes.msme.marketplace.MarketplaceCategory;
 import com.xerxes.msme.marketplace.MarketplaceCategoryRepository;
 import com.xerxes.msme.marketplace.MarketplaceListing;
 import com.xerxes.msme.marketplace.MarketplaceListingRepository;
+import com.xerxes.msme.marketplace.MarketplaceListingService;
 import com.xerxes.msme.marketplace.MarketplaceListingStatus;
 import com.xerxes.msme.partner.PartnerScope;
 import com.xerxes.msme.partner.ReviewActionType;
@@ -65,8 +66,17 @@ public class AdminMarketplaceListingService {
     @Transactional
     public AdminMarketplaceListingResponse approve(UUID tenantId) {
         MarketplaceListing listing = findListing(tenantId);
-        if (listing.getStatus() != MarketplaceListingStatus.PENDING) {
-            throw new BusinessRuleViolationException("Only a pending listing can be approved.");
+        // "List": the owner submits nothing, so a draft can be listed as well as a pending one.
+        if (listing.getStatus() == MarketplaceListingStatus.LIVE) {
+            throw new BusinessRuleViolationException("This listing is already live.");
+        }
+        Tenant tenant = tenantRepository.findById(tenantId).orElseThrow(() -> ResourceNotFoundException.of("Tenant", tenantId));
+        if (!tenant.isActive()) {
+            throw new BusinessRuleViolationException("Activate this shop's account before listing it.");
+        }
+        List<String> missing = MarketplaceListingService.missingForListing(listing);
+        if (!missing.isEmpty()) {
+            throw new BusinessRuleViolationException("This shop cannot be listed yet - it is missing: " + String.join(", ", missing) + ".");
         }
         listing.setStatus(MarketplaceListingStatus.LIVE);
         listing.setRejectionReason(null);
@@ -112,7 +122,8 @@ public class AdminMarketplaceListingService {
     }
 
     private AdminMarketplaceListingResponse toResponse(MarketplaceListing listing) {
-        String businessName = tenantRepository.findById(listing.getTenantId()).map(Tenant::getBusinessName).orElse(null);
+        Tenant tenant = tenantRepository.findById(listing.getTenantId()).orElse(null);
+        String businessName = tenant != null ? tenant.getBusinessName() : null;
         String categoryName = listing.getCategoryId() != null
                 ? categoryRepository.findById(listing.getCategoryId()).map(MarketplaceCategory::getName).orElse(null)
                 : null;
@@ -138,6 +149,7 @@ public class AdminMarketplaceListingService {
                 listing.getStatus(),
                 listing.getRejectionReason(),
                 listing.getSubmittedAt(),
-                listing.getReviewedAt());
+                listing.getReviewedAt(),
+                tenant != null && tenant.isActive());
     }
 }

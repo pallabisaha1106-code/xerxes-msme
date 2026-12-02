@@ -204,6 +204,8 @@ class VendorApplicationServiceTest {
         assertThat(listingCaptor.getValue().categoryId()).isEqualTo(marketplaceCategoryId);
         assertThat(listingCaptor.getValue().area()).isEqualTo("Nigdi");
         assertThat(listingCaptor.getValue().orderMode()).isEqualTo(MarketplaceOrderMode.WHATSAPP);
+        // The registration phone ("9999999999") becomes the listing's WhatsApp number, with the country code.
+        assertThat(listingCaptor.getValue().enquiryWhatsapp()).isEqualTo("919999999999");
     }
 
     @Test
@@ -230,6 +232,21 @@ class VendorApplicationServiceTest {
         assertThrows(
                 DuplicateResourceException.class,
                 () -> vendorApplicationService.apply(applicationRequest(), doc("shop"), doc("gst"), doc("id")));
+
+        verify(tenantRepository, org.mockito.Mockito.never()).save(any());
+        verify(imageStorageService, org.mockito.Mockito.never()).upload(any(), any(), any());
+    }
+
+    @Test
+    void apply_phoneThatIsNotAnIndianMobile_throwsAndNeverPersistsOrUploads() {
+        when(tenantRepository.existsByEmailIgnoreCase(anyString())).thenReturn(false);
+        VendorApplicationRequest badPhone = new VendorApplicationRequest(
+                "Veera Collections", BusinessType.RETAILER, marketplaceCategoryId, "27AAAPL1234C1Z5", "27", "Addr 1",
+                cityId, areaId, "Near XYZ Mall", "12345", "Veera", "veera@example.com", "SecurePass123");
+
+        assertThrows(
+                BusinessRuleViolationException.class,
+                () -> vendorApplicationService.apply(badPhone, doc("shop"), doc("gst"), doc("id")));
 
         verify(tenantRepository, org.mockito.Mockito.never()).save(any());
         verify(imageStorageService, org.mockito.Mockito.never()).upload(any(), any(), any());

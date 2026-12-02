@@ -8,6 +8,7 @@ import { extractErrorMessage } from "../api/apiError";
 import { useToast } from "../components/Toast";
 import { DASHBOARD_LOGIN_URL } from "../lib/dashboardUrl";
 import { isValidEmail } from "../lib/emailFormat";
+import { isIndianMobile } from "../lib/appointmentFormat";
 import { PartnerContactCard } from "../components/PartnerContactCard";
 import type { PartnerContact } from "../api/partnerApi";
 import {
@@ -148,6 +149,7 @@ export function VendorApplyPage() {
     if (!form.areaId) missing.push("area");
     if (!form.landmark.trim()) missing.push("landmark");
     if (!form.ownerName.trim()) missing.push("your name");
+    if (!isIndianMobile(form.phone)) missing.push("a valid Indian mobile number for WhatsApp");
     if (!isValidEmail(form.email)) missing.push("a valid email address (like name@example.com)");
     if (form.password.length < 8) missing.push("a password of at least 8 characters");
     if (!shopFrontPhoto) missing.push("shop front photo");
@@ -179,7 +181,7 @@ export function VendorApplyPage() {
           cityId: form.cityId,
           areaId: form.areaId,
           landmark: form.landmark,
-          phone: form.phone || undefined,
+          phone: form.phone.trim(),
           ownerName: form.ownerName,
           email: form.email.trim(),
           password: form.password,
@@ -211,8 +213,8 @@ export function VendorApplyPage() {
               <code>{DASHBOARD_LOGIN_URL}</code>) with the email and password you just set.
             </p>
             <p>
-              Then open Marketplace &rarr; My Listing to add your WhatsApp number and submit your shop for review, and
-              add your products under Products.
+              Then add your products under Products. When you are ready to appear on the marketplace, call your local
+              partner or our team and ask them to list your shop. There is nothing else to submit.
             </p>
             <PartnerContactCard partner={partner} />
             <Link to="/shops">Back to Explore Shops</Link>
@@ -385,10 +387,20 @@ export function VendorApplyPage() {
                 <input required value={form.ownerName} onChange={(e) => update("ownerName", e.target.value)} />
               </label>
               <label>
-                Phone (optional)
-                <input value={form.phone} onChange={(e) => update("phone", e.target.value)} />
+                WhatsApp number *
+                <input
+                  required
+                  inputMode="tel"
+                  placeholder="98765 43210"
+                  value={form.phone}
+                  onChange={(e) => update("phone", e.target.value)}
+                />
               </label>
             </div>
+            <p className="join-section-note">
+              This number is shown to shoppers on your shop page for WhatsApp enquiries, so use one that is on WhatsApp.
+              You can change it later from your dashboard.
+            </p>
             <div className="checkout-form-row">
               <label>
                 Email *

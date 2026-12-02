@@ -38,7 +38,7 @@ class AdminMarketplaceListingControllerTest {
     private AdminMarketplaceListingResponse response(MarketplaceListingStatus status) {
         return new AdminMarketplaceListingResponse(
                 tenantId, "Veera Collections", null, null, "Gujar Nagar", null, null, null, null, null, null, null,
-                null, "919876543210", MarketplaceOrderMode.WHATSAPP, status, null, null, null);
+                null, "919876543210", MarketplaceOrderMode.WHATSAPP, status, null, null, null, true);
     }
 
     @Test

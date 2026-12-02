@@ -80,7 +80,6 @@ export function MarketplaceListingPage() {
   const [uploading, setUploading] = useState(false);
   const [pendingPhoto, setPendingPhoto] = useState<File | null>(null);
   const [pickerKey, setPickerKey] = useState(0);
-  const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
     (async () => {
@@ -165,20 +164,6 @@ export function MarketplaceListingPage() {
     }
   }
 
-  async function handleSubmit() {
-    setSubmitting(true);
-    try {
-      const updated = await marketplaceApi.submitMarketplaceListing();
-      setListing(updated);
-      setForm(formFromListing(updated));
-      toast.show({ severity: "success", summary: "Submitted for review" });
-    } catch (err) {
-      toast.show({ severity: "error", summary: "Could not submit", detail: extractErrorMessage(err) });
-    } finally {
-      setSubmitting(false);
-    }
-  }
-
   if (loading || !form || !listing) {
     return (
       <Card title="Marketplace Listing">
@@ -196,14 +181,15 @@ export function MarketplaceListingPage() {
           <Button variant="outlined" severity="secondary" loading={saving} onClick={handleSave}>
             Save
           </Button>
-          {listing.status === "DRAFT" && (
-            <Button severity="success" loading={submitting} onClick={handleSubmit}>
-              Submit for Review
-            </Button>
-          )}
         </div>
       }
     >
+      {listing.status === "DRAFT" && (
+        <p className="field-hint" style={{ marginBottom: "1rem" }}>
+          Your shop is not listed on the marketplace yet. When your products are ready, call your local partner or our
+          team and ask them to list it. There is nothing to submit.
+        </p>
+      )}
       {listing.status === "PENDING" && (
         <p className="field-hint" style={{ marginBottom: "1rem" }}>
           Your listing is awaiting Super Admin review. You can keep editing it in the meantime.

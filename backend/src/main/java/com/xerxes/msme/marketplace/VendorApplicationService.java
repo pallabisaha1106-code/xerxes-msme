@@ -1,5 +1,6 @@
 package com.xerxes.msme.marketplace;
 
+import com.xerxes.msme.appointment.PhoneNumbers;
 import com.xerxes.msme.catalog.ProductRepository;
 import com.xerxes.msme.common.exception.BusinessRuleViolationException;
 import com.xerxes.msme.partner.PartnerAssignmentService;
@@ -132,6 +133,10 @@ public class VendorApplicationService {
                 throw new BusinessRuleViolationException("An owner ID document (PAN or Aadhaar) is required");
             }
         }
+        // The registration phone doubles as the shop's public WhatsApp number (digits with the country code), so
+        // the owner never has to enter a second number later.
+        String whatsapp = "91" + PhoneNumbers.normalizeIndianMobile(request.phone())
+                .orElseThrow(() -> new BusinessRuleViolationException("Enter a valid Indian mobile number for WhatsApp"));
 
         // Registration is gated on a real, Super Admin-curated state/city/area
         // - not free text - see AdminServiceLocationService/AdminServiceStateService.
@@ -184,7 +189,7 @@ public class VendorApplicationService {
                 tenant.getId(),
                 new UpdateMarketplaceListingRequest(
                         request.marketplaceCategoryId(), area.getName(), null, null, null, null, null, null, null,
-                        null, MarketplaceOrderMode.WHATSAPP));
+                        whatsapp, MarketplaceOrderMode.WHATSAPP));
 
         tenant.setShopFrontPhotoUrl(uploadDocument(tenant.getId(), "shop-front-photo", shopFrontPhoto));
         // Gated on the flag itself, not just on whether a file was sent - these documents are

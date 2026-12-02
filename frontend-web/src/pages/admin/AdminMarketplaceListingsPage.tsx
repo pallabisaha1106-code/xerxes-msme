@@ -63,9 +63,9 @@ export function AdminMarketplaceListingsPage() {
     try {
       const updated = await adminMarketplaceListingApi.approveMarketplaceListing(listing.tenantId);
       applyUpdatedListing(updated);
-      toast.show({ severity: "success", summary: "Listing approved", detail: listing.businessName ?? undefined });
+      toast.show({ severity: "success", summary: "Shop listed", detail: listing.businessName ?? undefined });
     } catch (err) {
-      toast.show({ severity: "error", summary: "Could not approve listing", detail: extractErrorMessage(err) });
+      toast.show({ severity: "error", summary: "Could not list shop", detail: extractErrorMessage(err) });
     } finally {
       setActioningTenantId(null);
     }
@@ -111,6 +111,11 @@ export function AdminMarketplaceListingsPage() {
     { field: "area", header: "Area", body: (l) => l.area ?? "-" },
     { field: "status", header: "Status", body: (l) => statusTag(l.status) },
     {
+      field: "accountActive",
+      header: "Account",
+      body: (l) => (l.accountActive ? <Tag severity="success">Active</Tag> : <Tag severity="danger">Not activated</Tag>),
+    },
+    {
       field: "submittedAt",
       header: "Submitted",
       body: (l) => (l.submittedAt ? new Date(l.submittedAt).toLocaleString() : "-"),
@@ -120,26 +125,27 @@ export function AdminMarketplaceListingsPage() {
       header: "",
       body: (l) => (
         <div style={{ display: "flex", gap: "0.5rem" }}>
+          {l.status !== "LIVE" && (
+            <Button
+              size="sm"
+              severity="success"
+              loading={actioningTenantId === l.tenantId}
+              disabled={!l.accountActive}
+              onClick={() => handleApprove(l)}
+            >
+              List
+            </Button>
+          )}
           {l.status === "PENDING" && (
-            <>
-              <Button
-                size="sm"
-                severity="success"
-                loading={actioningTenantId === l.tenantId}
-                onClick={() => handleApprove(l)}
-              >
-                Approve
-              </Button>
-              <Button
-                size="sm"
-                variant="outlined"
-                severity="danger"
-                disabled={actioningTenantId === l.tenantId}
-                onClick={() => openReviewDialog(l, "reject")}
-              >
-                Reject
-              </Button>
-            </>
+            <Button
+              size="sm"
+              variant="outlined"
+              severity="danger"
+              disabled={actioningTenantId === l.tenantId}
+              onClick={() => openReviewDialog(l, "reject")}
+            >
+              Reject
+            </Button>
           )}
           {l.status === "LIVE" && (
             <Button

@@ -21,6 +21,8 @@ export interface AdminMarketplaceListing {
   rejectionReason: string | null;
   submittedAt: string | null;
   reviewedAt: string | null;
+  /** Whether the shop's login is active - a listing can only be listed once it is. */
+  accountActive: boolean;
 }
 
 export async function listMarketplaceListings(status?: MarketplaceListingStatus): Promise<AdminMarketplaceListing[]> {

@@ -27,7 +27,9 @@ public record VendorApplicationRequest(
         @NotNull UUID cityId,
         @NotNull UUID areaId,
         String landmark,
-        String phone,
+        // Also becomes the listing's public WhatsApp number, so it is required and checked as an Indian mobile
+        // in VendorApplicationService.apply.
+        @NotBlank(message = "phone is required - it is used as your shop's WhatsApp number") String phone,
         @NotBlank String ownerName,
         @NotBlank @Email(regexp = EmailFormat.REGEX, message = EmailFormat.MESSAGE) String email,
         @NotBlank @Size(min = 8, message = "password must be at least 8 characters") String password) {}

@@ -140,13 +140,7 @@ public class MarketplaceListingService {
             throw new BusinessRuleViolationException("This listing has already been submitted.");
         }
 
-        List<String> missing = new ArrayList<>();
-        if (listing.getCategoryId() == null) missing.add("category");
-        if (isBlank(listing.getArea())) missing.add("area");
-        if (listing.getShopPhotoFileName() == null) missing.add("shop photo");
-        if (listing.getOrderMode() == MarketplaceOrderMode.WHATSAPP && isBlank(listing.getEnquiryWhatsapp())) {
-            missing.add("WhatsApp number");
-        }
+        List<String> missing = missingForListing(listing);
         if (!missing.isEmpty()) {
             throw new BusinessRuleViolationException("Before submitting, please add: " + String.join(", ", missing) + ".");
         }
@@ -156,6 +150,18 @@ public class MarketplaceListingService {
         listing.setRejectionReason(null);
         listingRepository.save(listing);
         return toResponse(listing);
+    }
+
+    /** What a listing still lacks before it can go live (empty when it is ready) - shared by the owner's submit and the reviewer's List. */
+    public static List<String> missingForListing(MarketplaceListing listing) {
+        List<String> missing = new ArrayList<>();
+        if (listing.getCategoryId() == null) missing.add("category");
+        if (isBlank(listing.getArea())) missing.add("area");
+        if (listing.getShopPhotoFileName() == null) missing.add("shop photo");
+        if (listing.getOrderMode() == MarketplaceOrderMode.WHATSAPP && isBlank(listing.getEnquiryWhatsapp())) {
+            missing.add("WhatsApp number");
+        }
+        return missing;
     }
 
     private MarketplaceListing findOrNewListing(UUID tenantId) {
